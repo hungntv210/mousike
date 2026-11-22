@@ -107,6 +107,7 @@ class Sidebar(QWidget):
         super().__init__(parent)
         self.cache = cache
         self.setObjectName("sidebar")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setFixedWidth(SO_DO["sidebar_rong"])
 
         self.nhan_logo = QLabel()
