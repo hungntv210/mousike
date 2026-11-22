@@ -1,11 +1,8 @@
 from PySide6.QtCore import QRectF, Qt, Signal
-from PySide6.QtGui import QBrush, QColor, QPainter, QPainterPath, QPixmap
+from PySide6.QtGui import QBrush, QColor, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
-    QPushButton,
-    QSlider,
-    QStyle,
     QVBoxLayout,
     QWidget,
 )
@@ -13,6 +10,7 @@ from PySide6.QtWidgets import (
 from musicplayer.ui.covers import BoNhoDemAnhBia
 from musicplayer.ui.icons import font_icon
 from musicplayer.ui.icons import nhan as nhan_icon
+from musicplayer.ui.motion import NutCoPhanHoi, ThanhTruotMuot
 from musicplayer.ui.theme import CO_CHU, MAU, SO_DO
 
 # Be rong toi da cua cot ten. Khong co no thi mot ten bai dai keo ca thanh
@@ -26,49 +24,24 @@ def _mm_ss(ms: int) -> str:
 
 
 def _bia_giu_cho(canh: int, chu: str = "") -> QPixmap:
-    """Ve o giu cho bo goc khi bai hat chua co anh bia."""
+    """Ve o giu cho bo goc kem vien manh 1px khi bai hat chua co anh bia."""
     pm = QPixmap(canh, canh)
     pm.fill(Qt.GlobalColor.transparent)
     p = QPainter(pm)
     p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    r = SO_DO["bo_goc_bia"]
     duong = QPainterPath()
-    duong.addRoundedRect(
-        QRectF(0, 0, canh, canh), SO_DO["bo_goc_bia"], SO_DO["bo_goc_bia"]
-    )
+    duong.addRoundedRect(QRectF(0, 0, canh, canh), r, r)
     p.fillPath(duong, QBrush(QColor(MAU["nen_chon"])))
+    p.setPen(QPen(QColor(MAU["vien"]), 1.0))
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    p.drawRoundedRect(QRectF(0.5, 0.5, canh - 1.0, canh - 1.0), r, r)
     p.setPen(QColor(MAU["chu_mo"]))
     p.setFont(font_icon(14) if not chu else p.font())
     nhan = chu[:1].upper() if chu else nhan_icon("nhac")
     p.drawText(pm.rect(), Qt.AlignmentFlag.AlignCenter, nhan)
     p.end()
     return pm
-
-
-class _ThanhTruot(QSlider):
-    """QSlider cho bam thang vao bat ky vi tri nao tren ranh de nhay toi ngay."""
-
-    def mousePressEvent(self, event) -> None:
-        if (
-            event.button() == Qt.MouseButton.LeftButton
-            and self.maximum() > self.minimum()
-            and self.width() > 0
-        ):
-            gia_tri = QStyle.sliderValueFromPosition(
-                self.minimum(),
-                self.maximum(),
-                int(event.position().x()),
-                self.width(),
-            )
-            self.setValue(gia_tri)
-            self.sliderPressed.emit()
-            event.accept()
-            return
-        super().mousePressEvent(event)
-
-    def mouseReleaseEvent(self, event) -> None:
-        if event.button() == Qt.MouseButton.LeftButton:
-            self.sliderReleased.emit()
-        super().mouseReleaseEvent(event)
 
 
 class PlayerBar(QWidget):
@@ -109,12 +82,13 @@ class PlayerBar(QWidget):
         cot_ten.addWidget(self.nhan_nghe_si)
         cot_ten.addStretch(1)
 
-        def _nut_phang(ten_icon: str, co: int = 13) -> QPushButton:
-            n = QPushButton(nhan_icon(ten_icon))
+        def _nut_phang(ten_icon: str, co: int = 13) -> NutCoPhanHoi:
+            n = NutCoPhanHoi(nhan_icon(ten_icon))
             n.setObjectName("nut_phang")
             n.setFont(font_icon(co))
             n.setCursor(Qt.CursorShape.PointingHandCursor)
             n.setFlat(True)
+            n.setFixedSize(30, 30)
             # Khong nhan tieu diem: khung tieu diem net dut quanh nut dieu
             # khien trong nhu mot loi ve.
             n.setFocusPolicy(Qt.FocusPolicy.NoFocus)
@@ -122,7 +96,7 @@ class PlayerBar(QWidget):
 
         self.nut_truoc = _nut_phang("truoc")
         self.nut_truoc.setToolTip("Bài trước")
-        self.nut_phat = QPushButton(nhan_icon("play"))
+        self.nut_phat = NutCoPhanHoi(nhan_icon("play"), ti_le_nhan=0.93)
         self.nut_phat.setObjectName("nut_phat")
         self.nut_phat.setFont(font_icon(12))
         self.nut_phat.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -151,19 +125,23 @@ class PlayerBar(QWidget):
         for n in (self.nhan_vi_tri, self.nhan_tong):
             f = n.font()
             f.setPointSize(CO_CHU["rat_nho"])
+            f.setStyleHint(f.StyleHint.Monospace)
             n.setFont(f)
             n.setFixedWidth(38)
         self.nhan_vi_tri.setAlignment(
             Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
         )
 
-        self.thanh_tua = _ThanhTruot(Qt.Orientation.Horizontal)
+        self.thanh_tua = ThanhTruotMuot(Qt.Orientation.Horizontal)
         self.thanh_tua.setRange(0, 0)
         self.thanh_tua.setCursor(Qt.CursorShape.PointingHandCursor)
         self.thanh_tua.sliderPressed.connect(self._on_bam_thanh_tua)
         self.thanh_tua.sliderReleased.connect(self._on_tha_thanh_tua)
+        self.thanh_tua.vi_tri_xem_truoc.connect(
+            lambda ms: self.nhan_vi_tri.setText(_mm_ss(int(ms)))
+        )
 
-        self.thanh_am_luong = _ThanhTruot(Qt.Orientation.Horizontal)
+        self.thanh_am_luong = ThanhTruotMuot(Qt.Orientation.Horizontal)
         self.thanh_am_luong.setRange(0, 100)
         self.thanh_am_luong.setValue(70)
         self.thanh_am_luong.setFixedWidth(80)

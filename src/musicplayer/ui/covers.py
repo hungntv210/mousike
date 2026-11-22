@@ -2,11 +2,17 @@ from collections import OrderedDict
 from pathlib import Path
 
 from PySide6.QtCore import QRectF, Qt
-from PySide6.QtGui import QPainter, QPainterPath, QPixmap
+from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QPixmap
+
+from musicplayer.ui.theme import MAU
 
 
 def bo_goc_pixmap(pm: QPixmap, rong: int, cao: int, ban_kinh: float) -> QPixmap:
-    """Cat giua va bo goc pixmap theo dung kich thuoc rong x cao."""
+    """Cat giua va bo goc pixmap theo dung kich thuoc rong x cao, kem vien manh 1px.
+
+    Vien manh 1px (chi tiet vo hinh kieu Apple/Linear) giup anh bia nen toi
+    khong bi hoa tan vao nen cua ung dung.
+    """
     scaled = pm.scaled(
         rong,
         cao,
@@ -26,6 +32,12 @@ def bo_goc_pixmap(pm: QPixmap, rong: int, cao: int, ban_kinh: float) -> QPixmap:
     duong.addRoundedRect(QRectF(0, 0, rong, cao), ban_kinh, ban_kinh)
     p.setClipPath(duong)
     p.drawPixmap(0, 0, cat)
+    p.setClipping(False)
+    vien = QColor(MAU["vien"])
+    vien.setAlpha(150)
+    p.setPen(QPen(vien, 1.0))
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    p.drawRoundedRect(QRectF(0.5, 0.5, rong - 1.0, cao - 1.0), ban_kinh, ban_kinh)
     p.end()
     return ra
 

@@ -13,7 +13,7 @@ import math
 from dataclasses import dataclass
 
 from PySide6.QtCore import QRect, QRectF, Qt
-from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPainterPath, QPixmap
+from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPainterPath, QPen, QPixmap
 
 from musicplayer.ui.theme import CO_CHU, MAU, SO_DO
 
@@ -37,11 +37,13 @@ class DuLieuDong:
     mau_phu: str = "chu_vua"
 
 
-def _font(co_khoa: str, dam: bool = False) -> QFont:
+def _font(co_khoa: str, dam: bool = False, so_deu: bool = False) -> QFont:
     f = QFont("Segoe UI")
     # Dung pixel thay vi point de khop thang chu px trong style.py tren moi DPI.
     f.setPixelSize(CO_CHU[co_khoa] + 1)
     f.setWeight(QFont.Weight.DemiBold if dam else QFont.Weight.Normal)
+    if so_deu:
+        f.setStyleHint(QFont.StyleHint.Monospace)
     return f
 
 
@@ -60,7 +62,9 @@ def _ve_nen(
         painter.save()
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QBrush(QColor(MAU["nhan"])))
-        painter.drawRoundedRect(QRectF(o.left() + 6, o.top() + 14, 3, o.height() - 28), 1.5, 1.5)
+        painter.drawRoundedRect(
+            QRectF(o.left() + 6, o.top() + 16, 3, o.height() - 32), 1.5, 1.5
+        )
         painter.restore()
 
 
@@ -78,6 +82,16 @@ def _ve_bia(painter: QPainter, o: QRect, du_lieu: DuLieuDong) -> QRect:
         painter.setPen(QColor(MAU["chu_mo"]))
         painter.setFont(_font("vua", True))
         painter.drawText(bia_o, Qt.AlignmentFlag.AlignCenter, du_lieu.chu_dau[:1])
+        painter.setClipping(False)
+        vien = QColor(MAU["vien"])
+        vien.setAlpha(150)
+        painter.setPen(QPen(vien, 1.0))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawRoundedRect(
+            QRectF(bia_o).adjusted(0.5, 0.5, -0.5, -0.5),
+            SO_DO["bo_goc_bia"],
+            SO_DO["bo_goc_bia"],
+        )
     painter.restore()
     return bia_o
 
@@ -157,7 +171,7 @@ def ve_dong(
         _ve_chi_bao_phat(painter, phai + 4, o.center().y(), pha_song)
 
     if du_lieu.chu_phai:
-        painter.setFont(_font("nho"))
+        painter.setFont(_font("nho", so_deu=True))
         painter.setPen(QColor(MAU[du_lieu.mau_chu_phai]))
         painter.drawText(
             QRect(o.right() - SO_DO["le"] - rong_phai, o.top(), rong_phai, o.height()),

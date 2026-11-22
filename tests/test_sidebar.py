@@ -148,3 +148,27 @@ def test_goc_nho_dang_phat_an_khi_chua_co_bai_va_hien_khi_co(thanh):
 
     thanh.dat_bai_dang_phat(None)
     assert not thanh.the_dang_phat.isVisible()
+
+
+def test_the_dang_phat_doi_nhan_theo_trang_thai(thanh):
+    thanh.dat_trang_thai_phat(True)
+    assert "ĐANG PHÁT" in thanh.nhan_tieu_de_the.text()
+
+    thanh.dat_trang_thai_phat(False)
+    assert "TẠM DỪNG" in thanh.nhan_tieu_de_the.text()
+
+
+def test_vach_chi_bao_truot_theo_muc_dang_chon(thanh):
+    thanh.resize(SO_DO["sidebar_rong"], 480)
+    thanh.show()
+
+    y_dau = thanh._vi_tri_vach_y
+    assert y_dau is not None
+    assert thanh._vach.isVisible()
+
+    thanh._nut["gan_day"].click()
+    assert thanh._anim_vach.endValue() > y_dau
+
+    thanh.bo_chon_het()
+    assert not thanh._vach.isVisible()
+

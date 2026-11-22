@@ -42,10 +42,7 @@ QLabel#thong_ke_trang {{
 
 QPushButton#muc_sidebar {{
     background-color: transparent;
-    /* Vien trai trong suot khi khong chon: giu nguyen be rong de chu khong
-       nhay sang phai mot chut luc doi muc. */
     border: none;
-    border-left: 3px solid transparent;
     color: {chu_vua};
     text-align: left;
     border-radius: {bo_goc}px;
@@ -59,7 +56,6 @@ QPushButton#muc_sidebar:hover {{
 
 QPushButton#muc_sidebar:checked {{
     background-color: {nen_chon};
-    border-left: 3px solid {nhan};
     color: {nhan};
     font-weight: 600;
 }}
@@ -87,7 +83,8 @@ QLabel#badge_tai_loi {{
 QWidget#the_dang_phat {{
     background-color: {nen_noi};
     border: 1px solid {vien};
-    border-radius: 10px;
+    /* Bo goc dong tam: 14px ngoai - 8px padding = 6px bo goc anh bia ben trong. */
+    border-radius: 14px;
 }}
 
 QLabel#nhan_dang_phat_nho {{
@@ -187,8 +184,8 @@ QPushButton#nut_phang {{
     background-color: transparent;
     border: none;
     color: {chu_vua};
-    padding: 6px;
-    border-radius: 14px;
+    padding: 0;
+    border-radius: 15px;
 }}
 
 QLabel#nhan_icon {{
@@ -262,7 +259,7 @@ QLabel#duong_dan {{
 QWidget#the_nhom {{
     background-color: {nen_phu};
     border: 1px solid {vien};
-    border-radius: 10px;
+    border-radius: 12px;
 }}
 
 QCheckBox {{
@@ -311,14 +308,15 @@ QLabel#rong_tieu_de {{
 QMenu {{
     background-color: {nen_noi};
     border: 1px solid {vien};
-    border-radius: {bo_goc}px;
-    padding: 6px;
+    /* Bo goc dong tam: 10px ngoai - 4px padding = 6px bo goc tung muc. */
+    border-radius: 10px;
+    padding: 4px;
 }}
 
 QMenu::item {{
     color: {chu};
     padding: 7px {le}px;
-    border-radius: 5px;
+    border-radius: 6px;
 }}
 
 QMenu::item:selected {{

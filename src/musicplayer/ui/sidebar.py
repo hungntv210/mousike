@@ -13,8 +13,8 @@ Mau cua muc dang chon dat bang code chu khong bang QSS: QSS khong noi duoc
 thi phai goi polish lai tay - phuc tap hon chinh viec no thay the.
 """
 
-from PySide6.QtCore import QRectF, Qt, Signal
-from PySide6.QtGui import QBrush, QColor, QPainter, QPainterPath, QPalette, QPixmap
+from PySide6.QtCore import QRectF, Qt, QVariantAnimation, Signal
+from PySide6.QtGui import QBrush, QColor, QPainter, QPainterPath, QPalette, QPen, QPixmap
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
@@ -26,6 +26,11 @@ from PySide6.QtWidgets import (
 from musicplayer.ui.icons import font_icon
 from musicplayer.ui.icons import nhan as nhan_icon
 from musicplayer.ui.logo import pixmap_logo
+from musicplayer.ui.motion import (
+    THOI_LUONG_CHUYEN_TAB_MS,
+    NutCoPhanHoi,
+    duong_cong_ease_out,
+)
 from musicplayer.ui.theme import CO_CHU, MAU, SO_DO
 
 # (khoa, nhan hien ra, ten bieu tuong)
@@ -37,10 +42,10 @@ MUC = (
 )
 
 CO_DAU = 28
-# Khung anh bia trong goc nho "Dang phat" - ti le ~16:9 khop thumbnail YouTube,
-# nam gon trong thanh ben 200px ma khong lam tang be rong hay chieu cao toi thieu.
+# Bo goc dong tam (concentric radii): the ngoai 14px, le 8px -> anh bia 6px.
 RONG_BIA_THE = 160
 CAO_BIA_THE = 82
+BO_GOC_BIA_THE = 6.0
 
 
 def _bia_the_giu_cho(chu: str = "") -> QPixmap:
@@ -49,8 +54,17 @@ def _bia_the_giu_cho(chu: str = "") -> QPixmap:
     p = QPainter(pm)
     p.setRenderHint(QPainter.RenderHint.Antialiasing)
     duong = QPainterPath()
-    duong.addRoundedRect(QRectF(0, 0, RONG_BIA_THE, CAO_BIA_THE), 8, 8)
+    duong.addRoundedRect(
+        QRectF(0, 0, RONG_BIA_THE, CAO_BIA_THE), BO_GOC_BIA_THE, BO_GOC_BIA_THE
+    )
     p.fillPath(duong, QBrush(QColor(MAU["nen_chon"])))
+    p.setPen(QPen(QColor(MAU["vien"]), 1.0))
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    p.drawRoundedRect(
+        QRectF(0.5, 0.5, RONG_BIA_THE - 1.0, CAO_BIA_THE - 1.0),
+        BO_GOC_BIA_THE,
+        BO_GOC_BIA_THE,
+    )
     p.setPen(QColor(MAU["chu_mo"]))
     p.setFont(font_icon(20) if not chu else p.font())
     p.drawText(
@@ -60,6 +74,30 @@ def _bia_the_giu_cho(chu: str = "") -> QPixmap:
     )
     p.end()
     return pm
+
+
+class _VachChiBao(QWidget):
+    """Vach chi bao dang vien thuoc truot muot tren cac muc sidebar."""
+
+    RONG = 3
+    CAO = 18
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setFixedSize(self.RONG, self.CAO)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.setAttribute(Qt.WidgetAttribute.WA_NoSystemBackground)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+
+    def paintEvent(self, event) -> None:
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(QBrush(QColor(MAU["nhan"])))
+        p.drawRoundedRect(
+            QRectF(0.0, 0.0, float(self.RONG), float(self.CAO)), 1.5, 1.5
+        )
+        p.end()
 
 
 class Sidebar(QWidget):
@@ -91,6 +129,16 @@ class Sidebar(QWidget):
         self._nhan_chu: dict[str, QLabel] = {}
         self._khoa_dang_chon = MUC[0][0]
         self.nhan_badge_tai: QLabel | None = None
+
+        # Thanh chi bao muc dang chon truot muot bang ease-out (180ms), ngat
+        # duoc giua chung khi bam nhanh giua cac muc.
+        self._vi_tri_vach_y: float | None = None
+        self._vach = _VachChiBao(self)
+        self._vach.hide()
+        self._anim_vach = QVariantAnimation(self)
+        self._anim_vach.setDuration(THOI_LUONG_CHUYEN_TAB_MS)
+        self._anim_vach.setEasingCurve(duong_cong_ease_out())
+        self._anim_vach.valueChanged.connect(self._on_vach_doi)
 
         cot_muc = QVBoxLayout()
         cot_muc.setContentsMargins(SO_DO["le_nho"], 0, SO_DO["le_nho"], 0)
@@ -124,7 +172,49 @@ class Sidebar(QWidget):
         goc.addLayout(boc_the)
         goc.addLayout(cot_duoi)
 
+        self._vach.raise_()
         self._to_mau()
+
+    def _dat_vach_tai(self, y: float) -> None:
+        self._vi_tri_vach_y = y
+        self._vach.move(11, int(round(y - _VachChiBao.CAO / 2.0)))
+        self._vach.show()
+        self._vach.raise_()
+
+    def _on_vach_doi(self, y) -> None:
+        self._dat_vach_tai(float(y))
+
+    def _y_muc(self, khoa: str) -> float | None:
+        nut = self._nut.get(khoa)
+        if nut is None or not nut.height():
+            return None
+        diem = nut.mapTo(self, nut.rect().center())
+        return float(diem.y())
+
+    def _truot_vach(self, khoa: str, co_chuyen_dong: bool) -> None:
+        dich = self._y_muc(khoa)
+        if dich is None:
+            self._vi_tri_vach_y = None
+            self._vach.hide()
+            return
+        if not co_chuyen_dong or self._vi_tri_vach_y is None:
+            self._anim_vach.stop()
+            self._dat_vach_tai(dich)
+            return
+        self._anim_vach.stop()
+        self._anim_vach.setStartValue(self._vi_tri_vach_y)
+        self._anim_vach.setEndValue(dich)
+        self._anim_vach.start()
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        if self._khoa_dang_chon:
+            self._truot_vach(self._khoa_dang_chon, co_chuyen_dong=False)
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        if self._khoa_dang_chon:
+            self._truot_vach(self._khoa_dang_chon, co_chuyen_dong=False)
 
     def _tao_the_dang_phat(self) -> QWidget:
         the = QWidget()
@@ -146,7 +236,8 @@ class Sidebar(QWidget):
         self.nghe_si_the.setMaximumWidth(RONG_BIA_THE)
 
         cot = QVBoxLayout(the)
-        cot.setContentsMargins(10, 8, 10, 8)
+        # Le 8px + bo goc the 14px -> anh bia ben trong bo 6px (dong tam).
+        cot.setContentsMargins(8, 8, 8, 8)
         cot.setSpacing(4)
         cot.addWidget(self.nhan_tieu_de_the)
         cot.addWidget(self.bia_the)
@@ -155,7 +246,7 @@ class Sidebar(QWidget):
         return the
 
     def _tao_muc(self, khoa: str, nhan: str, ten_icon: str) -> QPushButton:
-        nut = QPushButton()
+        nut = NutCoPhanHoi(ti_le_nhan=0.98)
         nut.setObjectName("muc_sidebar")
         nut.setCheckable(True)
         nut.setMinimumHeight(34)
@@ -219,6 +310,9 @@ class Sidebar(QWidget):
             badge.setText("")
             badge.setVisible(False)
 
+    def dat_trang_thai_phat(self, dang_chay: bool) -> None:
+        self.nhan_tieu_de_the.setText("● ĐANG PHÁT" if dang_chay else "TẠM DỪNG")
+
     def dat_bai_dang_phat(self, track) -> None:
         if track is None:
             self.the_dang_phat.setVisible(False)
@@ -238,7 +332,9 @@ class Sidebar(QWidget):
         )
         self.nghe_si_the.setToolTip(track.artist)
         pm = (
-            self.cache.lay_bo_goc(track.cover_path, RONG_BIA_THE, CAO_BIA_THE, 8.0)
+            self.cache.lay_bo_goc(
+                track.cover_path, RONG_BIA_THE, CAO_BIA_THE, BO_GOC_BIA_THE
+            )
             if self.cache is not None
             else None
         )
@@ -246,7 +342,7 @@ class Sidebar(QWidget):
         self.the_dang_phat.setVisible(True)
 
     def _on_bam(self, khoa: str) -> None:
-        self.chon(khoa)
+        self.chon(khoa, co_chuyen_dong=True)
         self.da_chon.emit(khoa)
 
     def _to_mau(self) -> None:
@@ -257,7 +353,7 @@ class Sidebar(QWidget):
                 bang.setColor(QPalette.ColorRole.WindowText, QColor(mau))
                 nhan.setPalette(bang)
 
-    def chon(self, khoa: str) -> None:
+    def chon(self, khoa: str, co_chuyen_dong: bool = False) -> None:
         """Dat muc dang chon ma KHONG phat tin hieu.
 
         Cua so chinh goi ham nay de dong bo giao dien sau khi tu doi trang.
@@ -271,15 +367,19 @@ class Sidebar(QWidget):
             nut.setChecked(k == khoa)
             nut.blockSignals(False)
         self._to_mau()
+        self._truot_vach(khoa, co_chuyen_dong=co_chuyen_dong)
 
     def bo_chon_het(self) -> None:
         """Khong muc nao sang. Dung khi dang o trang Tim nhac."""
         self._khoa_dang_chon = ""
+        self._anim_vach.stop()
+        self._vach.hide()
         for nut in self._nut.values():
             nut.blockSignals(True)
             nut.setChecked(False)
             nut.blockSignals(False)
         self._to_mau()
+        self.update()
 
     def khoa_dang_chon(self) -> str:
         return self._khoa_dang_chon

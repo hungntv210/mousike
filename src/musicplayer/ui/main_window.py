@@ -5,7 +5,6 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QMainWindow,
-    QPushButton,
     QSizePolicy,
     QStackedWidget,
     QVBoxLayout,
@@ -23,6 +22,7 @@ from musicplayer.ui.geometry import khoi_phuc_hinh_hoc, luu_hinh_hoc
 from musicplayer.ui.icons import font_icon
 from musicplayer.ui.icons import nhan as nhan_icon
 from musicplayer.ui.logo import icon_app
+from musicplayer.ui.motion import NutCoPhanHoi
 from musicplayer.ui.player_bar import PlayerBar
 from musicplayer.ui.search_page import SearchPage
 from musicplayer.ui.settings_page import SettingsPage
@@ -114,7 +114,7 @@ class MainWindow(QMainWindow):
         self.o_tim.addAction(_icon_tim_kiem(), QLineEdit.ActionPosition.LeadingPosition)
         self.o_tim.textChanged.connect(self._on_loc)
 
-        self.nut_them = QPushButton("Thêm nhạc")
+        self.nut_them = NutCoPhanHoi("Thêm nhạc")
         self.nut_them.setObjectName("nut_chinh")
         self.nut_them.setCursor(Qt.CursorShape.PointingHandCursor)
         # An o loc di thi nut tro thanh muc duy nhat trong hang, va layout
@@ -223,7 +223,9 @@ class MainWindow(QMainWindow):
 
     def _on_doi_trang_thai(self, trang_thai: str) -> None:
         self.thanh_duoi.dat_trang_thai(trang_thai)
-        self.danh_sach.dat_dang_chay(trang_thai == "playing")
+        dang_chay = trang_thai == "playing"
+        self.danh_sach.dat_dang_chay(dang_chay)
+        self.sidebar.dat_trang_thai_phat(dang_chay)
 
     def _on_ngau_nhien(self, bat: bool) -> None:
         self.playback.set_shuffle(bat)
@@ -253,6 +255,7 @@ class MainWindow(QMainWindow):
             return
         self.thanh_duoi.dat_bai(dang)
         self.sidebar.dat_bai_dang_phat(dang)
+        self.sidebar.dat_trang_thai_phat(self.playback.player.state == "playing")
         if dang.duration_sec > 0:
             self.thanh_duoi.dat_thoi_luong(dang.duration_sec * 1000)
         vi_tri = self.playback.vi_tri_khoi_phuc_ms
