@@ -24,8 +24,20 @@ QLabel {{
 
 QLabel#ten_app {{
     font-size: {lon}px;
-    font-weight: 600;
+    font-weight: 700;
+    letter-spacing: 0.3px;
     color: {chu};
+}}
+
+QLabel#tieu_de_trang {{
+    font-size: 18px;
+    font-weight: 700;
+    color: {chu};
+}}
+
+QLabel#thong_ke_trang {{
+    font-size: {nho}px;
+    color: {chu_mo};
 }}
 
 QPushButton#muc_sidebar {{
@@ -52,18 +64,67 @@ QPushButton#muc_sidebar:checked {{
     font-weight: 600;
 }}
 
+QLabel#badge_tai {{
+    background-color: {nhan};
+    color: {tren_nhan};
+    font-size: {rat_nho}px;
+    font-weight: 700;
+    min-width: 18px;
+    border-radius: 9px;
+    padding: 0 5px;
+}}
+
+QLabel#badge_tai_loi {{
+    background-color: {loi};
+    color: {nen};
+    font-size: {rat_nho}px;
+    font-weight: 700;
+    min-width: 18px;
+    border-radius: 9px;
+    padding: 0 5px;
+}}
+
+QWidget#the_dang_phat {{
+    background-color: {nen_noi};
+    border: 1px solid {vien};
+    border-radius: 10px;
+}}
+
+QLabel#nhan_dang_phat_nho {{
+    color: {nhan};
+    font-size: {rat_nho}px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+}}
+
+QLabel#ten_dang_phat_nho {{
+    color: {chu};
+    font-size: {thuong}px;
+    font-weight: 600;
+}}
+
+QLabel#nghe_si_dang_phat_nho {{
+    color: {chu_vua};
+    font-size: {nho}px;
+}}
+
 QLineEdit {{
     background-color: {nen_noi};
-    border: 1px solid {nen_noi};
+    border: 1px solid {vien};
     border-radius: {bo_goc}px;
-    padding: 8px {le}px;
+    padding: 7px {le}px;
     color: {chu};
     selection-background-color: {nhan};
     selection-color: {tren_nhan};
 }}
 
+QLineEdit:hover {{
+    border: 1px solid {chu_mo};
+}}
+
 QLineEdit:focus {{
     border: 1px solid {nhan};
+    background-color: {nen_phu};
 }}
 
 QListView {{
@@ -79,7 +140,7 @@ QWidget#thanh_duoi {{
 
 QPushButton {{
     background-color: {nen_noi};
-    border: none;
+    border: 1px solid {vien};
     color: {chu};
     padding: 7px {le}px;
     border-radius: {bo_goc}px;
@@ -87,18 +148,22 @@ QPushButton {{
 
 QPushButton:hover {{
     background-color: {nen_chon};
+    border: 1px solid {chu_mo};
 }}
 
 QPushButton:disabled {{
     color: {chu_mo};
+    border: 1px solid {nen_noi};
 }}
 
 QPushButton#nut_chinh {{
     background-color: {nhan};
+    border: none;
     color: {tren_nhan};
     font-weight: 600;
-    border-radius: {bo_goc_nut}px;
-    padding: 8px {le_lon}px;
+    min-height: 20px;
+    border-radius: 17px;
+    padding: 7px {le_lon}px;
 }}
 
 QPushButton#nut_chinh:hover {{
@@ -109,14 +174,21 @@ QPushButton#nut_chinh:pressed {{
     background-color: {nhan_toi};
 }}
 
+QPushButton#nut_chinh:disabled {{
+    background-color: {nen_chon};
+    color: {chu_mo};
+}}
+
 QPushButton#nut_phang, QPushButton#nut_phat, QLabel#nhan_icon {{
     font-family: {ho_icon};
 }}
 
 QPushButton#nut_phang {{
     background-color: transparent;
+    border: none;
     color: {chu_vua};
     padding: 6px;
+    border-radius: 14px;
 }}
 
 QLabel#nhan_icon {{
@@ -129,11 +201,13 @@ QPushButton#nut_phang:hover {{
 }}
 
 QPushButton#nut_phang:checked {{
+    background-color: {nen_chon};
     color: {nhan};
 }}
 
 QPushButton#nut_phat {{
     background-color: {nhan};
+    border: none;
     color: {tren_nhan};
     /* padding: 0 la bat buoc. QSS ap max-width len vung NOI DUNG chu khong
        len widget, nen padding cua luat QPushButton chung cong them vao: da do
@@ -144,6 +218,10 @@ QPushButton#nut_phat {{
 
 QPushButton#nut_phat:hover {{
     background-color: {nhan_sang};
+}}
+
+QPushButton#nut_phat:pressed {{
+    background-color: {nhan_toi};
 }}
 
 QSlider::groove:horizontal {{
@@ -159,15 +237,21 @@ QSlider::sub-page:horizontal {{
 
 QSlider::handle:horizontal {{
     background: {chu};
-    width: 10px;
+    width: 11px;
+    height: 11px;
     margin: -4px 0;
     border-radius: 5px;
+}}
+
+QSlider::handle:horizontal:hover {{
+    background: {nhan_sang};
 }}
 
 QLabel#tieu_de_nhom {{
     color: {chu_mo};
     font-size: {nho}px;
-    font-weight: 600;
+    font-weight: 700;
+    letter-spacing: 0.8px;
 }}
 
 QLabel#duong_dan {{
@@ -178,7 +262,7 @@ QLabel#duong_dan {{
 QWidget#the_nhom {{
     background-color: {nen_phu};
     border: 1px solid {vien};
-    border-radius: {bo_goc}px;
+    border-radius: 10px;
 }}
 
 QCheckBox {{
@@ -228,13 +312,13 @@ QMenu {{
     background-color: {nen_noi};
     border: 1px solid {vien};
     border-radius: {bo_goc}px;
-    padding: {le_nho}px;
+    padding: 6px;
 }}
 
 QMenu::item {{
     color: {chu};
     padding: 7px {le}px;
-    border-radius: 4px;
+    border-radius: 5px;
 }}
 
 QMenu::item:selected {{
@@ -244,18 +328,18 @@ QMenu::item:selected {{
 
 QScrollBar:vertical {{
     background: transparent;
-    width: 10px;
-    margin: 0;
+    width: 8px;
+    margin: 2px 0;
 }}
 
 QScrollBar::handle:vertical {{
     background: {nen_chon};
-    border-radius: 5px;
-    min-height: 30px;
+    border-radius: 4px;
+    min-height: 32px;
 }}
 
 QScrollBar::handle:vertical:hover {{
-    background: {vien};
+    background: {chu_mo};
 }}
 
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{

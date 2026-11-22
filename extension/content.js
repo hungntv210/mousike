@@ -70,7 +70,7 @@ function taoNut() {
   nut.textContent = "Thêm vào thư viện";
   nut.style.cssText =
     "margin-left:8px;padding:8px 14px;border:none;border-radius:18px;" +
-    "background:#f5a524;color:#2a1a00;font-weight:600;cursor:pointer;";
+    "background:#38bdf8;color:#071926;font-weight:600;cursor:pointer;";
 
   nut.addEventListener("click", async () => {
     const cu = nut.textContent;

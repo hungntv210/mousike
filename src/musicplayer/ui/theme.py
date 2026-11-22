@@ -9,19 +9,19 @@ Delegate doc thang tu day, widget khac an QSS - ca hai cung mot nguon.
 """
 
 MAU = {
-    "nen": "#0f0d0a",
-    "nen_phu": "#171410",
-    "nen_noi": "#211d17",
-    "nen_chon": "#2b261e",
-    "vien": "#2b2620",
-    "chu": "#f6f3ee",
-    "chu_vua": "#b4a999",
-    "chu_mo": "#7a7167",
-    "nhan": "#f5a524",
-    "nhan_sang": "#ffbe4d",
-    "nhan_toi": "#d98c10",
-    "tren_nhan": "#2a1a00",
-    "loi": "#f0616d",
+    "nen": "#09090b",
+    "nen_phu": "#111114",
+    "nen_noi": "#1a1a1f",
+    "nen_chon": "#23232b",
+    "vien": "#272730",
+    "chu": "#f4f4f6",
+    "chu_vua": "#a1a1b0",
+    "chu_mo": "#727282",
+    "nhan": "#38bdf8",
+    "nhan_sang": "#7dd3fc",
+    "nhan_toi": "#0ea5e9",
+    "tren_nhan": "#071926",
+    "loi": "#fb7185",
 }
 
 # Thang chu. Truoc ban nay toan app chi co dung mot co 13px, va phan biet duy

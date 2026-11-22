@@ -9,6 +9,7 @@ doi du lieu cua minh thanh DuLieuDong. Nho vay ba kieu du lieu khac han nhau
 van dung chung mot cach ve, ma khong phai ep cai nay vao khuon cai kia.
 """
 
+import math
 from dataclasses import dataclass
 
 from PySide6.QtCore import QRect, QRectF, Qt
@@ -38,20 +39,29 @@ class DuLieuDong:
 
 def _font(co_khoa: str, dam: bool = False) -> QFont:
     f = QFont("Segoe UI")
-    f.setPointSize(CO_CHU[co_khoa])
+    # Dung pixel thay vi point de khop thang chu px trong style.py tren moi DPI.
+    f.setPixelSize(CO_CHU[co_khoa] + 1)
     f.setWeight(QFont.Weight.DemiBold if dam else QFont.Weight.Normal)
     return f
 
 
-def _ve_nen(painter: QPainter, o: QRect, di_qua: bool, dang_chon: bool) -> None:
-    if not (di_qua or dang_chon):
-        return
-    mau = MAU["nen_chon"] if dang_chon else MAU["nen_noi"]
-    duong = QPainterPath()
-    duong.addRoundedRect(
-        QRectF(o.adjusted(4, 2, -4, -2)), SO_DO["bo_goc"], SO_DO["bo_goc"]
-    )
-    painter.fillPath(duong, QColor(mau))
+def _ve_nen(
+    painter: QPainter, o: QRect, di_qua: bool, dang_chon: bool, dang_phat: bool = False
+) -> None:
+    if di_qua or dang_chon:
+        mau = MAU["nen_chon"] if dang_chon else MAU["nen_noi"]
+        duong = QPainterPath()
+        duong.addRoundedRect(
+            QRectF(o.adjusted(4, 2, -4, -2)), SO_DO["bo_goc"], SO_DO["bo_goc"]
+        )
+        painter.fillPath(duong, QColor(mau))
+    if dang_phat:
+        # Vach nhan nhe o mep trai giup mat nhan ra ngay bai dang phat khi cuon.
+        painter.save()
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QBrush(QColor(MAU["nhan"])))
+        painter.drawRoundedRect(QRectF(o.left() + 6, o.top() + 14, 3, o.height() - 28), 1.5, 1.5)
+        painter.restore()
 
 
 def _ve_bia(painter: QPainter, o: QRect, du_lieu: DuLieuDong) -> QRect:
@@ -72,11 +82,16 @@ def _ve_bia(painter: QPainter, o: QRect, du_lieu: DuLieuDong) -> QRect:
     return bia_o
 
 
-def _ve_chi_bao_phat(painter: QPainter, x: int, giua_y: int) -> None:
+def _ve_chi_bao_phat(
+    painter: QPainter, x: int, giua_y: int, pha_song: float = 0.0
+) -> None:
     painter.save()
     painter.setPen(Qt.PenStyle.NoPen)
     painter.setBrush(QBrush(QColor(MAU["nhan"])))
     for i, ti_le in enumerate(TI_LE_COT_PHAT):
+        if pha_song:
+            # Dao dong nhe quanh ti le goc khi nhac dang chay.
+            ti_le = 0.30 + 0.65 * (0.5 + 0.5 * math.sin(pha_song + i * 1.45))
         cao = 16 * ti_le
         painter.drawRoundedRect(QRectF(x + i * 5, giua_y - cao / 2, 3, cao), 1.5, 1.5)
     painter.restore()
@@ -88,12 +103,13 @@ def ve_dong(
     du_lieu: DuLieuDong,
     di_qua: bool = False,
     dang_chon: bool = False,
+    pha_song: float = 0.0,
 ) -> None:
     painter.save()
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
 
-    _ve_nen(painter, o, di_qua, dang_chon)
+    _ve_nen(painter, o, di_qua, dang_chon, du_lieu.dang_phat)
     bia_o = _ve_bia(painter, o, du_lieu)
 
     rong_phai = RONG_CHU_PHAI if du_lieu.chu_phai else 0
@@ -138,7 +154,7 @@ def ve_dong(
             painter.drawRoundedRect(QRectF(trai, thanh_y, rong_xong, 3), 1.5, 1.5)
 
     if du_lieu.dang_phat:
-        _ve_chi_bao_phat(painter, phai + 4, o.center().y())
+        _ve_chi_bao_phat(painter, phai + 4, o.center().y(), pha_song)
 
     if du_lieu.chu_phai:
         painter.setFont(_font("nho"))

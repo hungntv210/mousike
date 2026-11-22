@@ -1,9 +1,11 @@
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QRectF, Qt, Signal
+from PySide6.QtGui import QBrush, QColor, QPainter, QPainterPath, QPixmap
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QPushButton,
     QSlider,
+    QStyle,
     QVBoxLayout,
     QWidget,
 )
@@ -11,7 +13,7 @@ from PySide6.QtWidgets import (
 from musicplayer.ui.covers import BoNhoDemAnhBia
 from musicplayer.ui.icons import font_icon
 from musicplayer.ui.icons import nhan as nhan_icon
-from musicplayer.ui.theme import CO_CHU, SO_DO
+from musicplayer.ui.theme import CO_CHU, MAU, SO_DO
 
 # Be rong toi da cua cot ten. Khong co no thi mot ten bai dai keo ca thanh
 # duoi rong ra va cua so khong thu hep duoc nua.
@@ -21,6 +23,52 @@ RONG_COT_TEN = 200
 def _mm_ss(ms: int) -> str:
     giay = max(0, ms) // 1000
     return f"{giay // 60}:{giay % 60:02d}"
+
+
+def _bia_giu_cho(canh: int, chu: str = "") -> QPixmap:
+    """Ve o giu cho bo goc khi bai hat chua co anh bia."""
+    pm = QPixmap(canh, canh)
+    pm.fill(Qt.GlobalColor.transparent)
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    duong = QPainterPath()
+    duong.addRoundedRect(
+        QRectF(0, 0, canh, canh), SO_DO["bo_goc_bia"], SO_DO["bo_goc_bia"]
+    )
+    p.fillPath(duong, QBrush(QColor(MAU["nen_chon"])))
+    p.setPen(QColor(MAU["chu_mo"]))
+    p.setFont(font_icon(14) if not chu else p.font())
+    nhan = chu[:1].upper() if chu else nhan_icon("nhac")
+    p.drawText(pm.rect(), Qt.AlignmentFlag.AlignCenter, nhan)
+    p.end()
+    return pm
+
+
+class _ThanhTruot(QSlider):
+    """QSlider cho bam thang vao bat ky vi tri nao tren ranh de nhay toi ngay."""
+
+    def mousePressEvent(self, event) -> None:
+        if (
+            event.button() == Qt.MouseButton.LeftButton
+            and self.maximum() > self.minimum()
+            and self.width() > 0
+        ):
+            gia_tri = QStyle.sliderValueFromPosition(
+                self.minimum(),
+                self.maximum(),
+                int(event.position().x()),
+                self.width(),
+            )
+            self.setValue(gia_tri)
+            self.sliderPressed.emit()
+            event.accept()
+            return
+        super().mousePressEvent(event)
+
+    def mouseReleaseEvent(self, event) -> None:
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.sliderReleased.emit()
+        super().mouseReleaseEvent(event)
 
 
 class PlayerBar(QWidget):
@@ -37,13 +85,17 @@ class PlayerBar(QWidget):
         self.setObjectName("thanh_duoi")
         self.cache = cache
         self._dang_keo = False
+        self._am_luong_truoc_tat = 70
 
         self.anh_bia = QLabel()
         cd = SO_DO["bia_lon"]
         self.anh_bia.setFixedSize(cd, cd)
-        self.anh_bia.setScaledContents(True)
+        self.anh_bia.setPixmap(_bia_giu_cho(cd))
 
         self.nhan_ten = QLabel("")
+        f_ten = self.nhan_ten.font()
+        f_ten.setWeight(f_ten.Weight.DemiBold)
+        self.nhan_ten.setFont(f_ten)
         self.nhan_nghe_si = QLabel("")
         self.nhan_nghe_si.setObjectName("chu_vua")
         for n in (self.nhan_ten, self.nhan_nghe_si):
@@ -51,7 +103,7 @@ class PlayerBar(QWidget):
 
         cot_ten = QVBoxLayout()
         cot_ten.setContentsMargins(0, 0, 0, 0)
-        cot_ten.setSpacing(0)
+        cot_ten.setSpacing(2)
         cot_ten.addStretch(1)
         cot_ten.addWidget(self.nhan_ten)
         cot_ten.addWidget(self.nhan_nghe_si)
@@ -86,11 +138,11 @@ class PlayerBar(QWidget):
         self.nut_lap.setCheckable(True)
         self.nut_lap.setToolTip("Lặp: tắt")
 
-        # Nhan loa la nhan chu khong bam duoc: no chi de nguoi dung nhan ra
-        # thanh truot ben canh la am luong chu khong phai thanh tua thu hai.
-        self.nhan_loa = QLabel(nhan_icon("loa"))
-        self.nhan_loa.setFont(font_icon(12))
-        self.nhan_loa.setObjectName("nhan_icon")
+        # Giu ten thuoc tinh nhan_loa de tuong thich test, nhung nay bam duoc
+        # de tat/mo tieng nhanh.
+        self.nhan_loa = _nut_phang("loa", 12)
+        self.nhan_loa.setToolTip("Tắt tiếng")
+        self.nhan_loa.clicked.connect(self._on_bam_loa)
 
         self.nhan_vi_tri = QLabel("0:00")
         self.nhan_vi_tri.setObjectName("chu_mo")
@@ -105,16 +157,18 @@ class PlayerBar(QWidget):
             Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
         )
 
-        self.thanh_tua = QSlider(Qt.Orientation.Horizontal)
+        self.thanh_tua = _ThanhTruot(Qt.Orientation.Horizontal)
         self.thanh_tua.setRange(0, 0)
+        self.thanh_tua.setCursor(Qt.CursorShape.PointingHandCursor)
         self.thanh_tua.sliderPressed.connect(self._on_bam_thanh_tua)
         self.thanh_tua.sliderReleased.connect(self._on_tha_thanh_tua)
 
-        self.thanh_am_luong = QSlider(Qt.Orientation.Horizontal)
+        self.thanh_am_luong = _ThanhTruot(Qt.Orientation.Horizontal)
         self.thanh_am_luong.setRange(0, 100)
         self.thanh_am_luong.setValue(70)
         self.thanh_am_luong.setFixedWidth(80)
-        self.thanh_am_luong.valueChanged.connect(self.yeu_cau_am_luong)
+        self.thanh_am_luong.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.thanh_am_luong.valueChanged.connect(self._on_doi_am_luong)
 
         self.nut_phat.clicked.connect(self.yeu_cau_phat_dung)
         self.nut_sau.clicked.connect(self.yeu_cau_bai_sau)
@@ -164,6 +218,27 @@ class PlayerBar(QWidget):
         hang.addLayout(cum_phai, 0)
         self.setFixedHeight(SO_DO["thanh_duoi_cao"])
 
+    def _cap_nhat_icon_loa(self, muc: int) -> None:
+        if muc <= 0:
+            self.nhan_loa.setText(nhan_icon("loa_tat"))
+            self.nhan_loa.setToolTip("Bật tiếng")
+        else:
+            self.nhan_loa.setText(nhan_icon("loa"))
+            self.nhan_loa.setToolTip("Tắt tiếng")
+
+    def _on_doi_am_luong(self, muc: int) -> None:
+        if muc > 0:
+            self._am_luong_truoc_tat = muc
+        self._cap_nhat_icon_loa(muc)
+        self.yeu_cau_am_luong.emit(muc)
+
+    def _on_bam_loa(self) -> None:
+        if self.thanh_am_luong.value() > 0:
+            self._am_luong_truoc_tat = self.thanh_am_luong.value()
+            self.thanh_am_luong.setValue(0)
+        else:
+            self.thanh_am_luong.setValue(max(10, self._am_luong_truoc_tat))
+
     def _on_bam_thanh_tua(self) -> None:
         self._dang_keo = True
 
@@ -182,20 +257,24 @@ class PlayerBar(QWidget):
                 chu, Qt.TextElideMode.ElideRight, RONG_COT_TEN
             )
         )
+        nhan.setToolTip(chu)
 
     def dat_bai(self, track) -> None:
+        cd = SO_DO["bia_lon"]
         if track is None:
             self.nhan_ten.setText("")
+            self.nhan_ten.setToolTip("")
             self.nhan_nghe_si.setText("")
-            self.anh_bia.clear()
+            self.nhan_nghe_si.setToolTip("")
+            self.anh_bia.setPixmap(_bia_giu_cho(cd))
             return
         self._cat_chu(self.nhan_ten, track.title)
         self._cat_chu(self.nhan_nghe_si, track.artist)
-        pm = self.cache.lay(track.cover_path, SO_DO["bia_lon"])
+        pm = self.cache.lay_bo_goc(track.cover_path, cd, cd, SO_DO["bo_goc_bia"])
         if pm is not None:
             self.anh_bia.setPixmap(pm)
         else:
-            self.anh_bia.clear()
+            self.anh_bia.setPixmap(_bia_giu_cho(cd, track.title))
 
     def dat_trang_thai(self, trang_thai: str) -> None:
         self.nut_phat.setText(
@@ -216,9 +295,13 @@ class PlayerBar(QWidget):
 
     def dat_am_luong(self, muc: int) -> None:
         # Chan tin hieu de khong thanh vong: dat gia tri -> bao doi -> dat lai.
+        gia_tri = int(muc)
+        if gia_tri > 0:
+            self._am_luong_truoc_tat = gia_tri
         self.thanh_am_luong.blockSignals(True)
-        self.thanh_am_luong.setValue(int(muc))
+        self.thanh_am_luong.setValue(gia_tri)
         self.thanh_am_luong.blockSignals(False)
+        self._cap_nhat_icon_loa(gia_tri)
 
     def dat_che_do(self, shuffle: bool, repeat: str) -> None:
         self.nut_ngau_nhien.blockSignals(True)
